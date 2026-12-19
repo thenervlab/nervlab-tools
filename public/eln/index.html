@@ -1,52 +1,63 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>easy-eln</title>
-<meta name="theme-color" content="#141b24">
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>easy-eln</title>
+  <meta name="theme-color" content="#141b24">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
 </head>
+
 <body>
-<main>
+  <main>
 
-<header class="top">
-  <h1>easy-eln</h1>
-  <button id="who" class="ghost small" hidden></button>
-</header>
+    <header class="top">
+      <h1>easy-eln</h1>
+      <button id="who" class="ghost small" hidden></button>
+    </header>
 
-<section id="login" class="card" hidden>
-  <img class="logo" src="../brand/logo.png" alt="NERVLAB">
-  <h2>Sign in</h2>
-  <form id="loginForm">
-    <label for="lPass">Lab passcode</label>
-    <input id="lPass" type="password" autocomplete="current-password" required>
-    <button class="pri wide" type="submit">Continue</button>
-    <p class="msg" id="loginMsg" role="status"></p>
-  </form>
-</section>
+    <section id="login" class="card" hidden>
+      <img class="logo" src="../brand/logo.png" alt="NERVLAB">
+      <h2>Sign in</h2>
+      <form id="loginForm">
+        <label for="lPass">Lab passcode</label>
+        <input id="lPass" type="password" autocomplete="current-password" required>
+        <button class="pri wide" type="submit">Continue</button>
+        <p class="msg" id="loginMsg" role="status"></p>
+      </form>
+    </section>
 
-<section id="pick" class="card" hidden>
-  <h2>Build an experiment</h2>
-  <label for="lName">You are</label>
-  <select id="lName"></select>
-  <label for="fTitle">Title</label>
-  <input id="fTitle" placeholder="e.g. Pulldown, replicate 2">
-  <div id="catalogue"></div>
-</section>
+    <section id="pick" class="card" hidden>
+      <h2>Build an experiment</h2>
+      <label for="lName">You are</label>
+      <select id="lName"></select>
+      <label for="fTitle">Title</label>
+      <input id="fTitle" placeholder="e.g. HERV-K Env pulldown, replicate 2">
+      <div id="catalogue"></div>
+    </section>
 
-<section id="plan" class="card" hidden>
-  <h2>In order <span class="hint" id="count"></span></h2>
-  <ol class="chosen" id="chosen"></ol>
-  <div id="notes"></div>
-  <button id="go" class="pri wide">Create in Notion</button>
-  <p class="msg" id="buildMsg" role="status"></p>
-</section>
+    <section id="plates" class="card" hidden>
+      <h2>Plate layouts</h2>
+      <label for="pDefault">Use this format for every layout</label>
+      <select id="pDefault"></select>
+      <div id="pOverrides"></div>
+    </section>
 
-</main>
-<script src="app.js"></script>
+    <section id="plan" class="card" hidden>
+      <h2>In order <span class="hint" id="count"></span></h2>
+      <ol class="chosen" id="chosen"></ol>
+      <div id="notes"></div>
+      <button id="go" class="pri wide">Create in Notion</button>
+      <p class="msg" id="buildMsg" role="status"></p>
+    </section>
+
+  </main>
+  <script src="app.js"></script>
 </body>
+
 </html>

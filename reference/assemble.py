@@ -2,7 +2,7 @@
 NERVLAB experiment builder - module assembler.
 
 Reads modules from the Modules database and writes an assembled experiment
-page into the VLN.
+page into the VLN. Supersedes test_builder.py.
 
 Two modes:
 
@@ -13,10 +13,21 @@ Two modes:
         Run this first - it validates every assumption the builder makes.
 
     python assemble.py build "Cell plating" "Plasmid transfection" \
-        --title "EXP-DMC014: transfection" \
+        --title "EXP-DMC014: HERV-K Env transfection" \
         --entry-key EXP-DMC014 --plate "12 well" --dry-run
         Drop --dry-run to actually write.
 
+Environment:
+    NOTION_READER_TOKEN        Modules DB (+ Team, if Owner is a relation)
+    NOTION_WRITER_TOKEN        VLN + Reagents, insert content only
+    MODULES_DATA_SOURCE_ID
+    VLN_DATA_SOURCE_ID
+    REAGENTS_DATA_SOURCE_ID
+    VLN_TITLE_PROP             default "Name"
+    OWNER_PAGE_ID              your row in the Team database; required
+                               for a real build, because the experiment
+                               number is assigned by a Notion automation
+                               that fires when Owner is set
 """
 
 import argparse
@@ -956,9 +967,17 @@ def cmd_inspect(args):
                 todo.append(f"{kinds['file']} Notion-hosted "
                             f"file{'s' if kinds['file'] > 1 else ''} "
                             f"to re-host externally")
-            if mod["plates"] and not found:
+            plate_phs = [f for f in found if f["name"] == "plate_layout"]
+            if mod["plates"] and not plate_phs:
                 todo.append("marked as using plate layouts but has no "
                             "{{plate_layout}} placeholder")
+            if plate_phs and not mod["plates"]:
+                # The UI offers a plate picker from the checkbox, so an
+                # unticked module with a placeholder gets no table and
+                # prints {{plate_layout}} on the page.
+                todo.append(f"has {len(plate_phs)} {{{{plate_layout}}}} "
+                            f"placeholder{'s' if len(plate_phs) > 1 else ''} "
+                            f"but is not ticked as using plate layouts")
             print("  -> " + ("ready" if not todo else "; ".join(todo)))
 
     hosted = [m for m in manifest if m["hosting"] != "external"]
