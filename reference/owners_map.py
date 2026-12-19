@@ -1,8 +1,7 @@
 """Emit the ELN_OWNERS map: lab member name -> Team page id.
 
 Run this once with the Team database shared with the Reader, paste the output
-into Netlify, then revoke that access again. 
- Re-run it when the lab roster changes.
+into Netlify, then revoke that access again. Re-run it when the lab roster changes.
 
     python owners_map.py
 """

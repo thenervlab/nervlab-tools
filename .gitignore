@@ -1,8 +1,23 @@
 node_modules/
 .netlify/
 .env
+.env.*
+!.env.example
 .DS_Store
 .vscode/settings.json
+
+# reference/ is Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# partial downloads from collect_media.py
+*.part
+
+# Reference payloads are the full text of every module - real protocols,
+# some unpublished. This repo is public because Netlify charges for private
+# organisation repos, so these stay local.
+reference/payloads/
 README.md
 secrets.toml
 *.pyc

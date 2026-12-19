@@ -84,35 +84,41 @@ const move = (i, by) => {
 };
 
 /* ---------- ordering feedback ----------
-   Advisory only, and deliberately simple: the assembler re-checks on the
-   server, which is the authority. This exists so a mistake is visible before
-   the build rather than after it.                                          */
+   Three levels, because they mean different things. An error is a real
+   contradiction - a module placed before something it comes after - and
+   blocks the build, as resolve_order() does. A suggestion is just the usual
+   path: a missing prerequisite is normal, since a pellet or a miniprep may
+   have come from the freezer. Suggestions are grouped by the module that
+   is missing, so a selection is never buried under a column of boxes.
+   The server re-checks either way; this is only so a slip is visible early. */
 function checks() {
-  const out = [];
+  const errors = [], missing = new Map(), next = [];
   const pos = Object.fromEntries(chosen.map((n, i) => [n, i]));
+
   for (const [i, name] of chosen.entries()) {
     const m = byName(name); if (!m) continue;
     for (const needs of m.follows) {
-      if (!(needs in pos)) {
-        // Absent, not misordered: the material may have come from storage, so
-        // this only suggests. Matches resolve_order() in the assembler.
-        out.push({ level: "warn", text: `${name} usually comes after ${needs}, which isn't selected.` });
-      } else if (pos[needs] > i) {
-        out.push({ level: "err", text: `${name} comes after ${needs}, but is listed before it.` });
-      }
+      if (!(needs in pos)) (missing.get(needs) || missing.set(needs, []).get(needs)).push(name);
+      else if (pos[needs] > i) errors.push(`${name} comes after ${needs}, but is listed before it.`);
     }
   }
+
   const last = chosen.at(-1);
   if (last) {
-    for (const next of (byName(last)?.comesBefore || [])) {
-      if (!(next in pos)) out.push({ level: "warn", text: `${next} usually comes after ${last}.` });
-    }
+    for (const n of (byName(last)?.comesBefore || [])) if (!(n in pos)) next.push(n);
   }
+
+  const notes = errors.map(text => ({ level: "err", text }));
+  for (const [absent, dependents] of missing) {
+    notes.push({ level: "tip", text: `${list(dependents)} usually come${dependents.length > 1 ? "" : "s"} after ${absent}, which isn't selected.` });
+  }
+  if (next.length) notes.push({ level: "tip", text: `After ${last}, the usual next step is ${list(next)}.` });
   if (chosen.some(n => byName(n)?.plates)) {
-    out.push({ level: "warn", text: "A selected module uses plate layouts - you'll be asked which plates once that's wired up." });
+    notes.push({ level: "info", text: "Plate layouts aren't wired up yet - build from the command line if you need them." });
   }
-  return out;
+  return notes;
 }
+const list = xs => xs.length < 2 ? (xs[0] || "") : xs.slice(0, -1).join(", ") + " and " + xs.at(-1);
 
 function render() {
   for (const b of document.querySelectorAll(".mods button")) {
@@ -137,11 +143,15 @@ function render() {
     return li;
   }));
 
-  $("#notes").replaceChildren(...checks().map(n => {
+  const notes = checks();
+  $("#notes").replaceChildren(...notes.map(n => {
     const d = document.createElement("p");
     d.className = `note ${n.level}`; d.textContent = n.text;
     return d;
   }));
+  const blocked = notes.some(n => n.level === "err");
+  $("#go").disabled = blocked;
+  $("#go").title = blocked ? "Fix the ordering above first" : "";
 }
 
 /* ---------- build ---------- */

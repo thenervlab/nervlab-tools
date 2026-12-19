@@ -1,5 +1,6 @@
 // easy-eln specifics: which environment variables, which module properties.
 import { notion, queryAll, titleOf } from "./notion.mjs";
+import { NO_RECURSE } from "./eln/blocks.mjs";
 
 export const VERSION = "2026-03-11";
 
@@ -9,6 +10,9 @@ export const env = {
   modules: () => process.env.ELN_MODULES_DATA_SOURCE_ID,
   vln: () => process.env.ELN_VLN_DATA_SOURCE_ID,
   reagents: () => process.env.ELN_REAGENTS_DATA_SOURCE_ID,
+  // Title property on a new VLN page. Only set it if the lab notebook's
+  // title column is called something other than "Name".
+  titleProp: () => process.env.ELN_VLN_TITLE_PROP || "Name",
 };
 
 // Property names in the Modules database. Renaming one in Notion means
@@ -53,11 +57,28 @@ export async function listModules() {
       category: sel(p[MOD.category]),
       plates: p[MOD.plates]?.checkbox === true,
       archived: p[MOD.archived]?.checkbox === true,
+      active: p[MOD.archived]?.checkbox !== true,
       follows: rel(p[MOD.follows]),
       comesBefore: rel(p[MOD.comesBefore]),
     };
   }
   return byId;
+}
+
+// Raw blocks with children attached under _children, ids intact.
+export async function readTree(blockId, token = env.reader()) {
+  const out = [];
+  let cursor;
+  do {
+    const q = cursor ? `?start_cursor=${cursor}&page_size=100` : "?page_size=100";
+    const page = await notion(`/blocks/${blockId}/children${q}`, { token, version: VERSION });
+    for (const blk of page.results) {
+      if (blk.has_children && !NO_RECURSE.has(blk.type)) blk._children = await readTree(blk.id, token);
+      out.push(blk);
+    }
+    cursor = page.has_more ? page.next_cursor : undefined;
+  } while (cursor);
+  return out;
 }
 
 export { notion, queryAll, titleOf };
