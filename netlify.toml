@@ -1,0 +1,13 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Label templates have no registered type, so they download rather than
+# rendering as text. Images and PDFs are served from /assets as themselves.
+[[headers]]
+  for = "/assets/*.lbx"
+  [headers.values]
+    Content-Type = "application/octet-stream"

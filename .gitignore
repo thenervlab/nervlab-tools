@@ -1,0 +1,8 @@
+node_modules/
+.netlify/
+.env
+.DS_Store
+.vscode/settings.json
+README.md
+secrets.toml
+*.pyc

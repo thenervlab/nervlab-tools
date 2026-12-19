@@ -1,0 +1,7 @@
+{
+  "name": "nervlab-tools",
+  "private": true,
+  "type": "module",
+  "description": "NERVLAB lab tools",
+  "engines": { "node": ">=20" }
+}
