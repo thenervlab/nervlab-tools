@@ -3,17 +3,32 @@
 // 2025-09-03. One shared constant here would silently break one of them.
 const NOTION = "https://api.notion.com/v1";
 
+// Notion allows about three requests a second, so a busy build sits close to
+// the limit and a 429 is routine rather than exceptional. Retry while the
+// wait is short; a long Retry-After means the window is spent and waiting
+// would only burn the function's own time budget.
+const MAX_WAIT = 3;
+
 export async function notion(path, { token, version, method = "GET", body } = {}) {
   if (!token) throw Object.assign(new Error("No Notion token for this call."), { status: 500 });
   const headers = { Authorization: `Bearer ${token}`, "Notion-Version": version };
   if (body) headers["Content-Type"] = "application/json";
-  const res = await fetch(NOTION + path, { method, headers, body: body && JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
+  const payload = body && JSON.stringify(body);
+
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(NOTION + path, { method, headers, body: payload });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+
+    const retryable = res.status === 429 || res.status === 502 || res.status === 503 || res.status === 529;
+    const after = Number(res.headers.get("retry-after"));
+    if (retryable && attempt < 2 && (!after || after <= MAX_WAIT)) {
+      await new Promise(r => setTimeout(r, (after || 1) * 1000));
+      continue;
+    }
     throw Object.assign(new Error(data.message || `Notion ${res.status}`),
-                        { status: res.status, code: data.code });
+      { status: res.status, code: data.code });
   }
-  return data;
 }
 
 export async function queryAll(dataSource, opts) {
