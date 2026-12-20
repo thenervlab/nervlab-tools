@@ -6,7 +6,7 @@
 import { checkAuth, json, fail } from "../lib/auth.mjs";
 import { env, listModules, readTree, notion, ownerId, VERSION } from "../lib/eln.mjs";
 import { assemble, appendTree } from "../lib/eln/assemble.mjs";
-import { resolveOrder, suggestNext } from "../lib/eln/order.mjs";
+import { resolveOrder, suggestNext, pageOrder, labelsFor, isBranched, mermaidSource } from "../lib/eln/order.mjs";
 import { calculatorSchema } from "../lib/eln/plates.mjs";
 import { rt } from "../lib/eln/blocks.mjs";
 
@@ -22,10 +22,10 @@ export default async (req) => {
 
   let body;
   try { body = await req.json(); } catch { return json({ error: "Expected JSON." }, 400); }
-  const { title, owner, modules: names = [], plates = [], force = false } = body;
+  const { title, owner, nodes, modules: names = [], plates = [], force = false } = body;
 
   if (!title?.trim()) return json({ error: "Give the experiment a title." }, 400);
-  if (!names.length) return json({ error: "Pick at least one module." }, 400);
+  if (!nodes?.length && !names.length) return json({ error: "Pick at least one module." }, 400);
 
   // Without Owner the Notion automation never fires and the experiment is
   // created without a number, which is worse than not creating it.
@@ -51,15 +51,47 @@ export default async (req) => {
       return json({ error: `These module names appear more than once, so they cannot be selected unambiguously: ${[...clashes].join(", ")}. Rename them in Notion.` }, 409);
     }
 
-    const selected = [];
-    for (const n of names) {
-      const m = byName[n.toLowerCase()];
-      if (!m) return json({ error: `No module named '${n}'.` }, 400);
-      selected.push(m);
+    // Simple Steps sends a chain, Complex Canvas sends a graph. A chain is a
+    // graph with one parent each, so both arrive as the same thing here.
+    const plan = nodes?.length
+      ? nodes.map(n => ({
+        id: String(n.id),
+        module: n.module,
+        parents: (n.parents || []).map(String),
+        plates: n.plates || [],
+      }))
+      : names.map((name, i) => ({
+        id: `s${i}`,
+        module: name,
+        parents: i ? [`s${i - 1}`] : [],
+        plates: [],
+      }));
+
+    for (const n of plan) {
+      const m = byName[n.module.toLowerCase()];
+      if (!m) return json({ error: `No module named '${n.module}'.` }, 400);
+      n.moduleId = m.id;
+      n.flagged = m.plates;
+    }
+    const known = new Set(plan.map(n => n.id));
+    for (const n of plan) {
+      for (const p of n.parents) if (!known.has(p)) return json({ error: `'${n.module}' refers to a step that isn't in the plan.` }, 400);
     }
 
-    const wantsPlates = selected.filter(m => m.plates).map(m => m.name);
-    if (wantsPlates.length && !plates.length) {
+    const { page, stuck } = pageOrder(plan);
+    if (stuck.length) {
+      return json({ error: `These can't be put in any order - they feed each other in a loop: ${stuck.map(n => n.module).join(", ")}.` }, 409);
+    }
+    const labels = labelsFor(page);
+
+    // A chain renders as a pointless vertical line, so the diagram is only
+    // worth emitting when the plan actually splits or rejoins.
+    const diagram = isBranched(plan) ? mermaidSource(plan, labels) : null;
+
+    // Ordering advice still works off a flat reading of the plan.
+    const selected = page.filter(p => p.kind === "module").map(p => ({ id: p.node.moduleId, name: p.node.module }));
+    const wantsPlates = plan.filter(n => n.flagged && !n.plates.length).map(n => labels.get(n.id));
+    if (wantsPlates.length) {
       return json({ error: `${wantsPlates.join(", ")} uses plate layouts - choose a plate format.` }, 400);
     }
 
@@ -69,9 +101,9 @@ export default async (req) => {
 
     const report = [];
     const trees = {};
-    for (const m of selected) {
-      trees[m.id] = await readTree(m.id);
-      if (!trees[m.id].length) report.push(`'${m.name}' is empty and contributes nothing`);
+    for (const id of new Set(plan.map(n => n.moduleId))) {
+      trees[id] = await readTree(id);
+      if (!trees[id].length) report.push(`'${Object.values(modules).find(m => m.id === id).name}' is empty and contributes nothing`);
     }
 
     const roleBlocks = async role => {
@@ -82,8 +114,8 @@ export default async (req) => {
       return blocks;
     };
 
-    const ops = assemble(selected, trees, plates, report,
-                         await roleBlocks("Header"), await roleBlocks("Footer"));
+    const ops = assemble(page, trees, labels, report,
+      await roleBlocks("Header"), await roleBlocks("Footer"), { diagram });
 
     const props = { [env.titleProp()]: { title: rt(title.trim()) } };
     for (const [name, [kind, value]] of Object.entries(PAGE_SETUP.properties)) {
@@ -91,7 +123,7 @@ export default async (req) => {
     }
     props.Owner = { relation: [{ id: ownerPage }] };
 
-    const page = await write("/pages", {
+    const created = await write("/pages", {
       parent: { type: "data_source_id", data_source_id: env.vln() },
       properties: props,
       icon: { type: "emoji", emoji: PAGE_SETUP.icon },
@@ -99,15 +131,15 @@ export default async (req) => {
 
     // Past this point the page exists, so a failure leaves a partial
     // experiment rather than nothing. Report where it is either way.
-    const url = `https://www.notion.so/${page.id.replaceAll("-", "")}`;
+    const url = `https://www.notion.so/${created.id.replaceAll("-", "")}`;
     try {
       for (const op of ops) {
         if (op.op === "blocks") {
-          await appendTree(page.id, op.blocks, (parent, children) =>
+          await appendTree(created.id, op.blocks, (parent, children) =>
             notion(`/blocks/${parent}/children`, { token: env.writer(), version: VERSION, method: "PATCH", body: { children } }));
         } else {
           await write("/databases", {
-            parent: { type: "page_id", page_id: page.id },
+            parent: { type: "page_id", page_id: created.id },
             title: rt("Transfection calculator"),
             is_inline: true,
             initial_data_source: { properties: calculatorSchema(env.reagents()) },

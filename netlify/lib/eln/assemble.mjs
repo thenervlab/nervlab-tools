@@ -1,56 +1,88 @@
 // Merging the selected modules into one page, and writing it.
-import { clean, heading, mk, rt } from "./blocks.mjs";
+import { callout, clean, heading, mk, rt } from "./blocks.mjs";
 import { SECTIONS, DEDUPED_SECTIONS, TOGGLED_SECTIONS, splitSections, columnise, dedupe, renumberStages } from "./sections.mjs";
-import { parsePlateSpecs, plateBlocks, substituteAll, takePlaceholder, leftoverPlaceholders } from "./plates.mjs";
+import { plateBlocks, substituteAll, takePlaceholder, leftoverPlaceholders } from "./plates.mjs";
 
 const CALCULATOR = { __op__: "calculator" };
 
-// Returns a list of ops: {op:"blocks", blocks:[...]} or {op:"calculator"}.
-export function assemble(selected, trees, plates, report, header = [], footer = []) {
+const SPLIT_EMOJI = "\u{1f500}";   // the sample divides
+const JOIN_EMOJI = "\u{1f517}";    // the arms come back together
+
+const splitCallout = (item, labels) => callout(
+  `After ${labels.get(item.from.id)} the sample splits ${item.into.length} ways: `
+  + item.into.map((k, i) => `${String.fromCharCode(65 + i)} \u2014 ${labels.get(k.id)}`).join("; "),
+  SPLIT_EMOJI, "blue_background");
+
+const joinCallout = (item, labels) => callout(
+  `${item.from.map(f => labels.get(f.id)).join(" and ")} recombine here.`,
+  JOIN_EMOJI, "blue_background");
+
+/* Assemble the page from an ordered plan.
+
+   `page` comes from pageOrder(): modules interleaved with the splits, branch
+   markers and joins that make the shape legible. Splits and joins only reach
+   the Protocol section - Pre-checks and Post-checks merge across the whole
+   experiment, and Data and More information keep one entry per module use,
+   which is what the repeat letters are for.
+
+   Returns ops: {op:"blocks", blocks:[...]} or {op:"calculator"}.          */
+export function assemble(page, trees, labels, report, header = [], footer = [], opts = {}) {
   const buckets = Object.fromEntries(SECTIONS.map(n => [n, []]));
   const counter = { n: 1 };
-  const { def: defaultPlates, perModule } = parsePlateSpecs(plates, report);
-  const unused = new Set(Object.keys(perModule));
+  let pendingBranch = null;
 
-  for (const mod of selected) {
-    const parts = splitSections(trees[mod.id], report, mod.name);
-    const formats = perModule[mod.name.toLowerCase()] || defaultPlates;
-    unused.delete(mod.name.toLowerCase());
+  for (const item of page) {
+    if (item.kind === "split") { buckets.Protocol.push(splitCallout(item, labels)); continue; }
+    if (item.kind === "join") { buckets.Protocol.push(joinCallout(item, labels)); continue; }
+    if (item.kind === "branch") {
+      // The arm's first module carries the branch letter in its own heading,
+      // rather than a heading of its own immediately above an identical one.
+      pendingBranch = `Branch ${item.letter}`;
+      continue;
+    }
+
+    const node = item.node;
+    const label = labels.get(node.id) || node.module;
+    const tree = trees[node.moduleId] || [];
+    const parts = splitSections(tree, report, label);
+    const formats = node.plates || [];
     let filled = 0;
 
     for (const name of SECTIONS) {
       let cleaned = parts[name].map(b => clean(b, report));
       if (name === "Protocol") renumberStages(cleaned, counter);
-      // Filled per module, while it is still known which module the
-      // placeholder came from - two modules can want different plates.
       if (formats.length) filled += substituteAll(cleaned, "plate_layout", () => plateBlocks(formats));
       if (!cleaned.length) continue;
 
       const wantsCalculator = takePlaceholder(cleaned, "transfection_calculator");
 
       if (name === "Protocol") {
-        cleaned = [mk("heading_3", { rich_text: rt(mod.name), color: "blue" }), ...cleaned];
+        const heading = pendingBranch ? `${pendingBranch} \u2014 ${label}` : label;
+        cleaned = [mk("heading_3", { rich_text: rt(heading), color: "blue" }), ...cleaned];
       } else if (TOGGLED_SECTIONS.has(name)) {
-        // A toggleable heading is both the blue H3 label and the fold, so it
-        // does the job of a heading and a toggle at once.
-        cleaned = [mk("heading_3", { rich_text: rt(mod.name), color: "blue", is_toggleable: true, children: cleaned })];
+        cleaned = [mk("heading_3", { rich_text: rt(label), color: "blue", is_toggleable: true, children: cleaned })];
       }
 
       buckets[name].push(...cleaned);
       if (wantsCalculator) buckets[name].push(CALCULATOR);
     }
 
-    const counts = SECTIONS.filter(n => parts[n].length).map(n => `${n} ${parts[n].length}`);
-    report.push(`${mod.name}: ${counts.join(", ")}`);
+    // The letter belongs to the first module of the arm only.
+    if (parts.Protocol.length) pendingBranch = null;
 
-    if (filled) {
-      report.push(`${mod.name}: ${filled} plate layout${filled > 1 ? "s" : ""} (${formats.join(", ")})`);
-    } else if (mod.plates) {
-      report.push(`${mod.name} is marked as using plate layouts but has no {{plate_layout}} placeholder`);
-    }
+    const counts = SECTIONS.filter(n => parts[n].length).map(n => `${n} ${parts[n].length}`);
+    report.push(`${label}: ${counts.join(", ") || "empty, contributes nothing"}`);
+    if (filled) report.push(`${label}: ${filled} plate layout${filled > 1 ? "s" : ""} (${formats.join(", ")})`);
   }
 
-  for (const name of unused) report.push(`plate spec names '${name}', which is not a selected module`);
+  if (opts.diagram) {
+    buckets["More information"].push(
+      mk("heading_3", {
+        rich_text: rt("Workflow"), color: "blue", is_toggleable: true, children: [
+          mk("code", { rich_text: rt(opts.diagram), language: "mermaid" }),
+        ]
+      }));
+  }
 
   for (const name of DEDUPED_SECTIONS) {
     buckets[name] = dedupe(buckets[name], report, name);
@@ -59,7 +91,6 @@ export function assemble(selected, trees, plates, report, header = [], footer = 
     if (buckets[name].length !== before) report.push(`${name}: ${before} items laid out in columns`);
   }
 
-  // Header and footer modules are emitted verbatim, not split by section.
   const ops = [];
   let run = header.map(b => clean(b, report));
 
@@ -70,9 +101,7 @@ export function assemble(selected, trees, plates, report, header = [], footer = 
         ops.push({ op: "blocks", blocks: run });
         ops.push({ op: "calculator", blocks: null });
         run = [];
-      } else {
-        run.push(blk);
-      }
+      } else run.push(blk);
     }
   }
 

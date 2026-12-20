@@ -32,25 +32,32 @@
       </form>
     </section>
 
-    <section id="pick" class="card" hidden>
-      <h2>Build an experiment</h2>
+    <section id="setup" class="card" hidden>
+      <h2>New experiment</h2>
       <label for="lName">You are</label>
       <select id="lName"></select>
       <label for="fTitle">Title</label>
       <input id="fTitle" placeholder="e.g. HERV-K Env pulldown, replicate 2">
-      <div id="catalogue"></div>
+      <div class="tabs" role="tablist">
+        <button id="tSteps" role="tab" aria-selected="true" aria-controls="pSteps">Simple Steps</button>
+        <button id="tCanvas" role="tab" aria-selected="false" aria-controls="pCanvas">Complex Canvas</button>
+      </div>
     </section>
 
-    <section id="plates" class="card" hidden>
-      <h2>Plate layouts</h2>
-      <label for="pDefault">Use this format for every layout</label>
-      <select id="pDefault"></select>
-      <div id="pOverrides"></div>
+    <section id="pSteps" class="card panel" role="tabpanel" hidden>
+      <div id="stack"></div>
+      <div class="addrow"><select id="addA"></select></div>
+    </section>
+
+    <section id="pCanvas" class="card panel" role="tabpanel" hidden>
+      <div class="canvaswrap"><svg id="edges"></svg>
+        <div id="nodes"></div>
+      </div>
+      <p class="hint" id="selHint"></p>
+      <div class="addrow"><select id="addB"></select></div>
     </section>
 
     <section id="plan" class="card" hidden>
-      <h2>In order <span class="hint" id="count"></span></h2>
-      <ol class="chosen" id="chosen"></ol>
       <div id="notes"></div>
       <button id="go" class="pri wide">Create in Notion</button>
       <p class="msg" id="buildMsg" role="status"></p>
