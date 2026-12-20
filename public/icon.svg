@@ -20,12 +20,12 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="0.19702148"
-     inkscape:cx="801.943"
-     inkscape:cy="-22.840149"
-     inkscape:window-width="1440"
-     inkscape:window-height="829"
-     inkscape:window-x="3832"
+     inkscape:zoom="0.78808592"
+     inkscape:cx="493.601"
+     inkscape:cy="94.53284"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="1912"
      inkscape:window-y="-8"
      inkscape:window-maximized="1"
      inkscape:current-layer="svg3" />
@@ -134,7 +134,7 @@
            fill="#e44d44"
            id="path30113-1-3-8-6-1-1-8-2-7-9-6-8-1"
            sodipodi:nodetypes="sccccsssccccsssccccsssccccsssccccsssccccsssccccsssccccsssccccsss"
-           style="fill:#0bbca2;fill-opacity:1;stroke:#0bbca2;stroke-opacity:1" />
+           style="fill:#ffffff;fill-opacity:1;stroke:#ffffff;stroke-opacity:1" />
         <g
            fill="#f7685f"
            id="g30127-1-5-71-1-9-8-2-5-0-8-6-1-8"
@@ -308,4 +308,20 @@
          inkscape:export-ydpi="52.5" />
     </g>
   </g>
+  <path
+     sodipodi:type="star"
+     style="fill:#141b24;stroke:#ffffff;stroke-width:0.696;stroke-linejoin:round;paint-order:markers fill stroke;fill-opacity:1"
+     id="path1"
+     inkscape:flatsided="true"
+     sodipodi:sides="6"
+     sodipodi:cx="-1070.9492"
+     sodipodi:cy="-269.0062"
+     sodipodi:r1="116.84883"
+     sodipodi:r2="101.19405"
+     sodipodi:arg1="1.5707963"
+     sodipodi:arg2="2.0943951"
+     inkscape:rounded="0"
+     inkscape:randomized="0"
+     d="m -1070.9492,-152.15736 -101.1941,-58.42442 0,-116.84883 101.1941,-58.42442 101.19404,58.42442 0,116.84883 z"
+     transform="matrix(0.82681417,0,0,0.82681417,1163.7706,480.77273)" />
 </svg>
