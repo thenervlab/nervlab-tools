@@ -11,7 +11,12 @@ import { calculatorSchema } from "../lib/eln/plates.mjs";
 import { rt } from "../lib/eln/blocks.mjs";
 
 const PAGE_SETUP = {
-  icon: "\u{1f9ea}",
+  // One of Notion's built-in icons (the "Icons" tab in the picker), not an
+  // emoji. The name is Notion's internal one, which is not always the name in
+  // the picker's tooltip: the flask tooltipped "erlenmeyer flask" is
+  // "chemistry" here. Colour "gray" is the adaptive default - it reads white
+  // in dark mode and dark on a light background.
+  icon: { type: "icon", icon: { name: "chemistry", color: "gray" } },
   properties: { Type: ["select", "Experiment"], Status: ["status", "Planning"] },
 };
 
@@ -130,11 +135,21 @@ export default async (req) => {
     }
     props.Owner = { relation: [{ id: ownerPage }] };
 
-    const created = await write("/pages", {
+    const pageBody = {
       parent: { type: "data_source_id", data_source_id: env.vln() },
       properties: props,
-      icon: { type: "emoji", emoji: PAGE_SETUP.icon },
-    });
+    };
+    // The Writer can only insert, so the icon has to ride along with the
+    // create; there is no second call that could set it afterwards. If Notion
+    // refuses the icon, the experiment still matters more than its icon.
+    let created;
+    try {
+      created = await write("/pages", { ...pageBody, icon: PAGE_SETUP.icon });
+    } catch (e) {
+      if (e.status !== 400) throw e;
+      report.push(`page icon not set (${e.message})`);
+      created = await write("/pages", pageBody);
+    }
 
     // Past this point the page exists, so a failure leaves a partial
     // experiment rather than nothing. Report where it is either way.
