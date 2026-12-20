@@ -25,11 +25,11 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="8.9161746"
-     inkscape:cx="30.842824"
+     inkscape:cx="30.954979"
      inkscape:cy="32.693393"
-     inkscape:window-width="1920"
-     inkscape:window-height="1009"
-     inkscape:window-x="-8"
+     inkscape:window-width="1440"
+     inkscape:window-height="829"
+     inkscape:window-x="3832"
      inkscape:window-y="-8"
      inkscape:window-maximized="1"
      inkscape:current-layer="svg2" /><path
@@ -41,12 +41,6 @@
      id="g3"
      transform="matrix(0.06773253,0,0,0.06773253,16.990718,9.087047)">
 	
-	<path
-   d="m 397.224,190.6 -152.516,152.514 -24.32,53.505 c -3.824,8.412 4.83,17.065 13.242,13.242 l 53.505,-24.32 v 0 L 439.65,233.026 Z"
-   id="path2-6"
-   style="fill:#0bbca2;fill-opacity:1;stroke:#ffffff;stroke-width:12.0583;stroke-dasharray:none;stroke-opacity:1" />
-	<path
-   d="m 460.70283,171.49127 c -11.716,-11.716 -30.711,-11.716 -42.426,0 l -21.213,21.213 42.426,42.426 21.213,-21.213 c 11.715,-11.716 11.715,-30.71 0,-42.426 z"
-   id="path3"
-   style="fill:#0bbca2;fill-opacity:1;stroke:#ffffff;stroke-width:12.0583;stroke-dasharray:none;stroke-opacity:1" />
+	
+	
 </g></svg>

@@ -21,3 +21,4 @@ reference/payloads/
 README.md
 secrets.toml
 *.pyc
+reference/port_dump.mjs
