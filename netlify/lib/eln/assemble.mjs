@@ -1,6 +1,6 @@
 // Merging the selected modules into one page, and writing it.
 import { callout, clean, heading, mk, rt } from "./blocks.mjs";
-import { SECTIONS, DEDUPED_SECTIONS, TOGGLED_SECTIONS, splitSections, columnise, dedupe, renumberStages } from "./sections.mjs";
+import { SECTIONS, DEDUPED_SECTIONS, TOGGLED_SECTIONS, splitSections, columnise, dedupe, renumberStages, numberRuns } from "./sections.mjs";
 import { plateBlocks, substituteAll, takePlaceholder, leftoverPlaceholders } from "./plates.mjs";
 
 const CALCULATOR = { __op__: "calculator" };
@@ -82,6 +82,13 @@ export function assemble(page, trees, labels, report, header = [], footer = [], 
           mk("code", { rich_text: rt(opts.diagram), language: "mermaid" }),
         ]
       }));
+  }
+
+  // Each of these sections is one running list across its own toggles, so an
+  // item can be referred to by number from anywhere on the page.
+  for (const name of TOGGLED_SECTIONS) {
+    const counted = numberRuns(buckets[name]);
+    if (counted) report.push(`${name}: ${counted} numbered items, counted straight through`);
   }
 
   for (const name of DEDUPED_SECTIONS) {
