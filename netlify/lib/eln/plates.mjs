@@ -69,9 +69,11 @@ export function plateTable(fmt) {
   });
 }
 
-export const plateBlocks = specs => specs.flatMap(fmt => {
+// Just the table: the module's own text already says what the layout is for,
+// so a line naming the format only repeats it.
+export const plateBlocks = specs => specs.map(fmt => {
   if (!(fmt in PLATES)) throw new Error(`unknown plate format: ${fmt}`);
-  return [mk("paragraph", { rich_text: rt(fmt) }), plateTable(fmt)];
+  return plateTable(fmt);
 });
 
 // Plate specs: "12 well" for every placeholder on the page, or

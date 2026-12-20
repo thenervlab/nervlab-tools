@@ -11,11 +11,11 @@ const JOIN_EMOJI = "\u{1f517}";    // the arms come back together
 const splitCallout = (item, labels) => callout(
   `After ${labels.get(item.from.id)} the sample splits ${item.into.length} ways: `
   + item.into.map((k, i) => `${String.fromCharCode(65 + i)} \u2014 ${labels.get(k.id)}`).join("; "),
-  SPLIT_EMOJI, "blue_background");
+  SPLIT_EMOJI, "orange_background");
 
 const joinCallout = (item, labels) => callout(
   `${item.from.map(f => labels.get(f.id)).join(" and ")} recombine here.`,
-  JOIN_EMOJI, "blue_background");
+  JOIN_EMOJI, "orange_background");
 
 /* Assemble the page from an ordered plan.
 
@@ -117,24 +117,37 @@ export function assemble(page, trees, labels, report, header = [], footer = [], 
   return ops.filter(o => o.op !== "blocks" || o.blocks.length);
 }
 
-// Invalid without their children, so those stay in the same request.
+// Invalid without their children, so those always travel with them.
 const INLINE_CHILDREN = new Set(["table", "column_list", "column"]);
 
-// Notion limits how deeply children may be nested within one append, and
-// reading a page back to find nested ids needs read permission the Writer
-// does not have. The append response returns the blocks it created, in
-// order, with their ids - so each level is created from the one above it.
+// How many levels sit below this block.
+const below = blk => {
+  const kids = blk[blk.type]?.children || [];
+  return kids.length ? 1 + Math.max(...kids.map(below)) : 0;
+};
+
+/* Notion takes 100 blocks per append and allows two levels of nesting in one
+   request, but the response only returns ids for the blocks appended
+   directly - not for their children. So a block's children can ride along
+   only when nothing deeper will ever need addressing. Anything taller is
+   appended a level at a time, using the ids the response gives back, because
+   reading the page to find them needs permission the Writer does not have.
+
+   Inlining the shallow case matters: a page of toggles cost one request each
+   before, which is what put a real build past the time limit. */
 export async function appendTree(parentId, blocks, notionCall) {
   const payload = [], pending = [];
   for (const blk of blocks) {
     const kind = blk.type;
-    let kids = null;
-    if (!INLINE_CHILDREN.has(kind)) {
-      kids = blk[kind].children || null;
+    const kids = blk[kind].children;
+    if (!kids || INLINE_CHILDREN.has(kind) || below(blk) <= 1) {
+      payload.push(blk);
+      pending.push(null);
+    } else {
       delete blk[kind].children;
+      payload.push(blk);
+      pending.push(kids);
     }
-    payload.push(blk);
-    pending.push(kids);
   }
 
   const created = [];
