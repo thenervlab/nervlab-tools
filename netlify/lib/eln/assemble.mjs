@@ -7,6 +7,19 @@ const CALCULATOR = { __op__: "calculator" };
 
 const SPLIT_EMOJI = "\u{1f500}";   // the sample divides
 const JOIN_EMOJI = "\u{1f517}";    // the arms come back together
+const WARN_EMOJI = "\u26a0\ufe0f";  // something needs a human
+
+/* A module can exist in the library before anyone has written it up, so that
+   an experiment can be planned around work we have not documented yet. Rather
+   than contributing nothing, it takes a numbered stage of its own - the
+   sequence then still reads correctly - and says plainly that the steps have
+   to be recorded by hand. */
+const placeholderBlocks = label => [
+  mk("paragraph", { rich_text: [{ type: "text", text: { content: `Stage #: ${label}` },
+                                  annotations: { bold: true } }] }),
+  callout("No module content in the library yet - record the steps as performed.",
+          WARN_EMOJI, "yellow_background"),
+];
 
 const splitCallout = (item, labels) => callout(
   `After ${labels.get(item.from.id)} the sample splits ${item.into.length} ways: `
@@ -45,6 +58,10 @@ export function assemble(page, trees, labels, report, header = [], footer = [], 
     const label = labels.get(node.id) || node.module;
     const tree = trees[node.moduleId] || [];
     const parts = splitSections(tree, report, label);
+    if (!SECTIONS.some(n => parts[n].length)) {
+      parts.Protocol.push(...placeholderBlocks(label));
+      report.push(`${label}: nothing in the library yet - a placeholder stage was added`);
+    }
     const formats = node.plates || [];
     let filled = 0;
 
@@ -77,11 +94,9 @@ export function assemble(page, trees, labels, report, header = [], footer = [], 
 
   if (opts.diagram) {
     buckets["More information"].push(
-      mk("heading_3", {
-        rich_text: rt("Workflow"), color: "blue", is_toggleable: true, children: [
-          mk("code", { rich_text: rt(opts.diagram), language: "mermaid" }),
-        ]
-      }));
+      mk("heading_3", { rich_text: rt("Workflow"), color: "blue", is_toggleable: true, children: [
+        mk("code", { rich_text: rt(opts.diagram), language: "mermaid" }),
+      ] }));
   }
 
   for (const name of DEDUPED_SECTIONS) {

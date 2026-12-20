@@ -57,6 +57,8 @@ button:disabled{opacity:.45;cursor:default}
 .note.tip,.note.info{color:var(--mute);display:flex;gap:8px}
 .note.tip::before{content:"\2192";color:var(--teal);font-weight:700}
 .note.info::before{content:"\00b7";color:var(--mute);font-weight:700}
+.note.warn{color:var(--warn);display:flex;gap:8px}
+.note.warn::before{content:"\26a0";font-weight:700}
 
 /* plate layouts */
 .override{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}

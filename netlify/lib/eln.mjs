@@ -84,4 +84,12 @@ export async function readTree(blockId, token = env.reader()) {
   return out;
 }
 
+/* Whether a module page has any content at all. One shallow request rather
+   than readTree's full recursion: the picker only needs to know that a module
+   is blank, not what is in it. */
+export async function hasContent(pageId, token = env.reader()) {
+  const page = await notion(`/blocks/${pageId}/children?page_size=1`, { token, version: VERSION });
+  return page.results.length > 0;
+}
+
 export { notion, pMap, queryAll, titleOf };

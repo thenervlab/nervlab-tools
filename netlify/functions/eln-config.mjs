@@ -1,6 +1,6 @@
 // GET /api/eln/config - what the picker needs: modules, categories, owners.
 import { checkAuth, json, fail } from "../lib/auth.mjs";
-import { listModules, owners } from "../lib/eln.mjs";
+import { listModules, owners, hasContent, pMap } from "../lib/eln.mjs";
 import { PLATES } from "../lib/eln/plates.mjs";
 
 export default async (req) => {
@@ -30,6 +30,13 @@ export default async (req) => {
       .filter(m => m.role === "Module" && !m.archived)
       .sort((a, b) => depth.get(a.id) - depth.get(b.id) || a.name.localeCompare(b.name));
 
+    // Which modules are still blank, so the picker can say so while an
+    // experiment is being laid out rather than only after it is built. One
+    // shallow request each, run a few at a time; a probe that fails is read as
+    // "has content" so a hiccup never produces a wrong warning.
+    const filled = await pMap(usable, m => hasContent(m.id).then(Boolean, () => true), 6);
+    const empty = new Set(usable.filter((_, i) => !filled[i]).map(m => m.id));
+
     // Names only: the picker shows module names, so ids stay server-side
     // except where it needs them to express ordering.
     const name = id => mods[id]?.name || null;
@@ -42,6 +49,7 @@ export default async (req) => {
         name: m.name,
         category: m.category,
         plates: m.plates,
+        empty: empty.has(m.id),
         follows: m.follows.map(name).filter(Boolean),
         comesBefore: m.comesBefore.map(name).filter(Boolean),
       })),
