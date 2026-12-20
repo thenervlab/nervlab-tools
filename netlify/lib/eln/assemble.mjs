@@ -1,169 +1,94 @@
-// Merging the selected modules into one page, and writing it.
-import { callout, clean, heading, mk, rt } from "./blocks.mjs";
-import { SECTIONS, DEDUPED_SECTIONS, TOGGLED_SECTIONS, splitSections, columnise, dedupe, renumberStages, numberRuns } from "./sections.mjs";
-import { plateBlocks, substituteAll, takePlaceholder, leftoverPlaceholders } from "./plates.mjs";
+// Splitting a module into the five sections, and the tidying that only makes
+// sense once several modules have been merged into one page.
+import { mk, plain } from "./blocks.mjs";
 
-const CALCULATOR = { __op__: "calculator" };
+export const SECTIONS = ["Pre-checks", "Protocol", "Post-checks", "Data", "More information"];
+export const DEDUPED_SECTIONS = new Set(["Pre-checks", "Post-checks"]);
+export const TOGGLED_SECTIONS = new Set(["Data", "More information"]);
 
-const SPLIT_EMOJI = "\u{1f500}";   // the sample divides
-const JOIN_EMOJI = "\u{1f517}";    // the arms come back together
+const STAGE_RE = /Stage\s*#\s*:/;
 
-const splitCallout = (item, labels) => callout(
-  `After ${labels.get(item.from.id)} the sample splits ${item.into.length} ways: `
-  + item.into.map((k, i) => `${String.fromCharCode(65 + i)} \u2014 ${labels.get(k.id)}`).join("; "),
-  SPLIT_EMOJI, "orange_background");
+export function sectionOf(block) {
+  if (!block.type?.startsWith("heading_")) return null;
+  const text = plain(block).replace(/:+$/, "").trim().toLowerCase();
+  return SECTIONS.find(name => text === name.toLowerCase()) || null;
+}
 
-const joinCallout = (item, labels) => callout(
-  `${item.from.map(f => labels.get(f.id)).join(" and ")} recombine here.`,
-  JOIN_EMOJI, "orange_background");
-
-/* Assemble the page from an ordered plan.
-
-   `page` comes from pageOrder(): modules interleaved with the splits, branch
-   markers and joins that make the shape legible. Splits and joins only reach
-   the Protocol section - Pre-checks and Post-checks merge across the whole
-   experiment, and Data and More information keep one entry per module use,
-   which is what the repeat letters are for.
-
-   Returns ops: {op:"blocks", blocks:[...]} or {op:"calculator"}.          */
-export function assemble(page, trees, labels, report, header = [], footer = [], opts = {}) {
-  const buckets = Object.fromEntries(SECTIONS.map(n => [n, []]));
-  const counter = { n: 1 };
-  let pendingBranch = null;
-
-  for (const item of page) {
-    if (item.kind === "split") { buckets.Protocol.push(splitCallout(item, labels)); continue; }
-    if (item.kind === "join") { buckets.Protocol.push(joinCallout(item, labels)); continue; }
-    if (item.kind === "branch") {
-      // The arm's first module carries the branch letter in its own heading,
-      // rather than a heading of its own immediately above an identical one.
-      pendingBranch = `Branch ${item.letter}`;
-      continue;
-    }
-
-    const node = item.node;
-    const label = labels.get(node.id) || node.module;
-    const tree = trees[node.moduleId] || [];
-    const parts = splitSections(tree, report, label);
-    const formats = node.plates || [];
-    let filled = 0;
-
-    for (const name of SECTIONS) {
-      let cleaned = parts[name].map(b => clean(b, report));
-      if (name === "Protocol") renumberStages(cleaned, counter);
-      if (formats.length) filled += substituteAll(cleaned, "plate_layout", () => plateBlocks(formats));
-      if (!cleaned.length) continue;
-
-      const wantsCalculator = takePlaceholder(cleaned, "transfection_calculator");
-
-      if (name === "Protocol") {
-        const heading = pendingBranch ? `${pendingBranch} \u2014 ${label}` : label;
-        cleaned = [mk("heading_3", { rich_text: rt(heading), color: "blue" }), ...cleaned];
-      } else if (TOGGLED_SECTIONS.has(name)) {
-        cleaned = [mk("heading_3", { rich_text: rt(label), color: "blue", is_toggleable: true, children: cleaned })];
+export function splitSections(tree, report, moduleName) {
+  const out = Object.fromEntries(SECTIONS.map(n => [n, []]));
+  let current = null;
+  for (const blk of tree) {
+    const name = sectionOf(blk);
+    if (name) { current = name; continue; }
+    if (current === null) {
+      if (blk.type?.startsWith("heading_") && plain(blk)) {
+        report.push(`${moduleName}: heading '${plain(blk)}' is not a known section and its content would be lost`);
       }
-
-      buckets[name].push(...cleaned);
-      if (wantsCalculator) buckets[name].push(CALCULATOR);
+      current = "Protocol";
+      report.push(`${moduleName}: content before the first section heading was treated as Protocol`);
     }
-
-    // The letter belongs to the first module of the arm only.
-    if (parts.Protocol.length) pendingBranch = null;
-
-    const counts = SECTIONS.filter(n => parts[n].length).map(n => `${n} ${parts[n].length}`);
-    report.push(`${label}: ${counts.join(", ") || "empty, contributes nothing"}`);
-    if (filled) report.push(`${label}: ${filled} plate layout${filled > 1 ? "s" : ""} (${formats.join(", ")})`);
+    out[current].push(blk);
   }
-
-  if (opts.diagram) {
-    buckets["More information"].push(
-      mk("heading_3", {
-        rich_text: rt("Workflow"), color: "blue", is_toggleable: true, children: [
-          mk("code", { rich_text: rt(opts.diagram), language: "mermaid" }),
-        ]
-      }));
-  }
-
-  // Each of these sections is one running list across its own toggles, so an
-  // item can be referred to by number from anywhere on the page.
-  for (const name of TOGGLED_SECTIONS) {
-    const counted = numberRuns(buckets[name]);
-    if (counted) report.push(`${name}: ${counted} numbered items, counted straight through`);
-  }
-
-  for (const name of DEDUPED_SECTIONS) {
-    buckets[name] = dedupe(buckets[name], report, name);
-    const before = buckets[name].length;
-    buckets[name] = columnise(buckets[name]);
-    if (buckets[name].length !== before) report.push(`${name}: ${before} items laid out in columns`);
-  }
-
-  const ops = [];
-  let run = header.map(b => clean(b, report));
-
-  for (const name of SECTIONS) {
-    run.push(heading(name));
-    for (const blk of buckets[name]) {
-      if (blk.__op__ === "calculator") {
-        ops.push({ op: "blocks", blocks: run });
-        ops.push({ op: "calculator", blocks: null });
-        run = [];
-      } else run.push(blk);
-    }
-  }
-
-  run.push(...footer.map(b => clean(b, report)));
-
-  const left = leftoverPlaceholders(run)
-    .concat(ops.filter(o => o.op === "blocks").flatMap(o => leftoverPlaceholders(o.blocks)));
-  for (const name of [...new Set(left)].sort()) {
-    report.push(`{{${name}}} was not filled and will print as text`);
-  }
-
-  ops.push({ op: "blocks", blocks: run });
-  return ops.filter(o => o.op !== "blocks" || o.blocks.length);
+  return out;
 }
 
-// Invalid without their children, so those always travel with them.
-const INLINE_CHILDREN = new Set(["table", "column_list", "column"]);
+// Eight modules' worth of pre-checks runs to a page of its own otherwise.
+// Short lists are left alone, since columns only help once scrolling does.
+export function columnise(blocks, columns = 3) {
+  if (blocks.length < columns * 3) return blocks;
+  const size = Math.ceil(blocks.length / columns);
+  const groups = [];
+  for (let i = 0; i < blocks.length; i += size) groups.push(blocks.slice(i, i + size));
+  const full = groups.filter(g => g.length);
+  if (full.length < 2) return blocks;
+  return [mk("column_list", { children: full.map(g => mk("column", { children: g })) })];
+}
 
-// How many levels sit below this block.
-const below = blk => {
-  const kids = blk[blk.type]?.children || [];
-  return kids.length ? 1 + Math.max(...kids.map(below)) : 0;
-};
-
-/* Notion takes 100 blocks per append and allows two levels of nesting in one
-   request, but the response only returns ids for the blocks appended
-   directly - not for their children. So a block's children can ride along
-   only when nothing deeper will ever need addressing. Anything taller is
-   appended a level at a time, using the ids the response gives back, because
-   reading the page to find them needs permission the Writer does not have.
-
-   Inlining the shallow case matters: a page of toggles cost one request each
-   before, which is what put a real build past the time limit. */
-export async function appendTree(parentId, blocks, notionCall) {
-  const payload = [], pending = [];
+// Several modules legitimately ask for the same reagent or piece of kit, and
+// repeating it on the assembled page makes the list harder to work through.
+// Only childless blocks with identical type and text collapse; the first
+// occurrence keeps its position.
+export function dedupe(blocks, report, label) {
+  const seen = new Set();
+  const out = [];
+  let dropped = 0;
   for (const blk of blocks) {
-    const kind = blk.type;
-    const kids = blk[kind].children;
-    if (!kids || INLINE_CHILDREN.has(kind) || below(blk) <= 1) {
-      payload.push(blk);
-      pending.push(null);
-    } else {
-      delete blk[kind].children;
-      payload.push(blk);
-      pending.push(kids);
-    }
+    const kind = blk.type || "";
+    const hasKids = Boolean(blk[kind]?.children?.length);
+    const text = plain(blk);
+    const key = `${kind}\u0000${text.toLowerCase()}`;
+    if (text && !hasKids && seen.has(key)) { dropped += 1; continue; }
+    if (text && !hasKids) seen.add(key);
+    out.push(blk);
   }
-
-  const created = [];
-  for (let i = 0; i < payload.length; i += 100) {
-    const res = await notionCall(parentId, payload.slice(i, i + 100));
-    created.push(...(res.results || []));
+  if (dropped) {
+    report.push(`${label}: collapsed ${dropped} duplicate ${dropped === 1 ? "entry" : "entries"}`);
   }
-
-  for (let i = 0; i < created.length; i++) {
-    if (pending[i]) await appendTree(created[i].id, pending[i], notionCall);
-  }
+  return out;
 }
+
+// "Stage #:" becomes a running number across the whole assembled page, so the
+// bench steps read 1..n rather than restarting inside every module. The
+// counter is a box so it carries through the recursion.
+export function renumberStages(blocks, counter) {
+  for (const blk of blocks) {
+    const kind = blk.type || "";
+    const runs = blk[kind]?.rich_text || [];
+    for (const run of runs) {
+      const content = run.text?.content || "";
+      if (STAGE_RE.test(content)) {
+        run.text.content = content.replace(STAGE_RE, `Stage ${counter.n}:`);
+        counter.n += 1;
+        break;
+      }
+    }
+    for (const child of blk[kind]?.children || []) renumberStages([child], counter);
+  }
+  return blocks;
+}
+
+/* Numbering cannot run across toggles. Notion counts consecutive sibling
+   items, so each container starts at 1, and list_start_index - which the
+   block carries when you read it - is refused on write, as list_format is.
+   Continuous numbers would mean giving up real list blocks and writing the
+   numbers into paragraphs by hand. */

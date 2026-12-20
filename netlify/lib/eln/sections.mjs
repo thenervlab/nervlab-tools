@@ -87,31 +87,8 @@ export function renumberStages(blocks, counter) {
   return blocks;
 }
 
-/* Notion numbers a list by counting consecutive sibling items, so every
-   toggle starts again at 1. list_start_index, set on the first item of a
-   run, overrides that - which keeps them real list blocks that still
-   renumber themselves when someone inserts a step.
-
-   The count carries into a toggle's children, because that is the whole
-   point; a sub-list hanging off one item gets its own count, since it is a
-   list in its own right. */
-export function numberRuns(blocks, state = { n: 1 }) {
-  let inRun = false;
-  for (const blk of blocks) {
-    const kind = blk.type;
-    if (kind === "numbered_list_item") {
-      if (!inRun) {
-        if (state.n > 1) blk.numbered_list_item.list_start_index = state.n;
-        inRun = true;
-      }
-      state.n += 1;
-      const kids = blk.numbered_list_item.children;
-      if (kids?.length) numberRuns(kids, { n: 1 });
-    } else {
-      inRun = false;
-      const kids = blk[kind]?.children;
-      if (kids?.length) numberRuns(kids, state);
-    }
-  }
-  return state.n - 1;
-}
+/* Numbering cannot run across toggles. Notion counts consecutive sibling
+   items, so each container starts at 1, and list_start_index - which the
+   block carries when you read it - is refused on write, as list_format is.
+   Continuous numbers would mean giving up real list blocks and writing the
+   numbers into paragraphs by hand. */

@@ -23,7 +23,7 @@ export const heading = (text, level = 2) =>
 export const NULL_OK = new Set(["synced_from"]);
 
 // "should be not present" fields. Add any new one an append error names.
-export const READ_ONLY = ["list_format", "merged_cells"];
+export const READ_ONLY = ["list_format", "list_start_index", "merged_cells"];
 
 export const NO_RECURSE = new Set(["child_page", "child_database", "unsupported"]);
 
