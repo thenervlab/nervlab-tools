@@ -5,25 +5,58 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NERVLAB Tools</title>
 <meta name="theme-color" content="#141b24">
+<meta name="description" content="Internal tools for the NERVLAB lab.">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="hub">
 <main>
-  <header class="top"><h1>NERVLAB Tools</h1></header>
-  <section class="card">
-    <img class="logo" src="brand/logo.png" alt="NERVLAB">
-    <div class="tools">
-      <a class="btn tool" href="/eln/">
-        <span><span class="n">easy-eln</span><br><span class="d">Assemble an experiment from modules</span></span>
-      </a>
-      <a class="btn tool" href="/inventory/" aria-disabled="true" title="Not moved here yet">
-        <span><span class="n">Inventory intake</span><br><span class="d">Still at inventory-intake.netlify.app</span></span>
-      </a>
-    </div>
-  </section>
+
+  <header class="hero">
+    <img class="logo" src="brand/logo.png" alt="">
+    <h1><span class="lab">NERVLAB</span><span class="kind">Tools</span></h1>
+  </header>
+  <p class="tagline">Everything the lab runs on, in one place.</p>
+
+  <!-- Each tool's artwork is a file in brand/ - replace the file, not this
+       markup, and the card picks it up. 64x64 viewBox, teal line work. -->
+  <nav class="tools">
+
+    <a class="btn tool card" href="eln/">
+      <img class="mark" src="brand/tool-eln.svg" alt="">
+      <span class="txt">
+        <span class="n">easy-eln</span>
+        <span class="d">Assemble an experiment from modules, straight into the lab notebook</span>
+      </span>
+      <span class="go" aria-hidden="true">&rsaquo;</span>
+    </a>
+
+    <a class="btn tool card" href="https://plot-pronto.streamlit.app/">
+      <img class="mark" src="brand/tool-plot.svg" alt="">
+      <span class="txt">
+        <span class="n">Plot Pronto <span class="away" aria-hidden="true">&#8599;</span></span>
+        <span class="d">Graphs and statistics without the code, exported as SVG</span>
+      </span>
+      <span class="go" aria-hidden="true">&rsaquo;</span>
+    </a>
+
+    <a class="btn tool card" href="https://inventory-intake.netlify.app/">
+      <img class="mark" src="brand/tool-inventory.svg" alt="">
+      <span class="txt">
+        <span class="n">Inventory intake <span class="away" aria-hidden="true">&#8599;</span></span>
+        <span class="d">Scan donated and ordered stock into the inventory</span>
+      </span>
+      <span class="go" aria-hidden="true">&rsaquo;</span>
+    </a>
+
+  </nav>
+
+  <p class="foot">NERVLAB &middot; University of Wollongong</p>
+
 </main>
 </body>
 </html>

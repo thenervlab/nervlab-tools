@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#141b24"/>
+  <!-- A cluster of hexagons: the lab's motif, and a set of tools rather than
+       one. Kept apart so the shapes stay separate at favicon size. -->
+  <g fill="none" stroke="#0BBCA2" stroke-width="24" stroke-linejoin="round">
+    <path d="M256 92 l66 38 v76 l-66 38 -66 -38 v-76 z" fill="#0BBCA2"/>
+    <path d="M178 268 l66 38 v76 l-66 38 -66 -38 v-76 z"/>
+    <path d="M334 268 l66 38 v76 l-66 38 -66 -38 v-76 z"/>
+  </g>
+</svg>
