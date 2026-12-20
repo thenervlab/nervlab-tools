@@ -4,7 +4,7 @@
 // cannot read one back. Entry Key is left alone - a Notion automation sets
 // it when Owner is filled in, and two writers on one field disagree silently.
 import { checkAuth, json, fail } from "../lib/auth.mjs";
-import { env, listModules, readTree, notion, ownerId, VERSION } from "../lib/eln.mjs";
+import { env, listModules, readTree, notion, ownerId, pMap, VERSION } from "../lib/eln.mjs";
 import { assemble, appendTree } from "../lib/eln/assemble.mjs";
 import { resolveOrder, suggestNext, pageOrder, labelsFor, isBranched, mermaidSource } from "../lib/eln/order.mjs";
 import { calculatorSchema } from "../lib/eln/plates.mjs";
@@ -100,22 +100,29 @@ export default async (req) => {
     if (errors.length && !force) return json({ error: errors.join(" "), errors, suggestions: notes }, 409);
 
     const report = [];
+
+    // Every module, plus the header and footer, read at once rather than in
+    // turn. Sequentially this was the whole time budget.
+    const wanted = [...new Set(plan.map(n => n.moduleId))];
+    const roleRows = role => Object.values(modules)
+      .filter(m => m.role === role).sort((a, b) => a.name.localeCompare(b.name));
+    const header = roleRows("Header"), footer = roleRows("Footer");
+    for (const [role, rows] of [["Header", header], ["Footer", footer]]) {
+      if (rows.length > 1) report.push(`${rows.length} ${role} modules found; including all, in name order`);
+    }
+
+    const ids = [...wanted, ...header.map(r => r.id), ...footer.map(r => r.id)];
+    const read = await pMap(ids, id => readTree(id), 6);
+    const byId = Object.fromEntries(ids.map((id, i) => [id, read[i]]));
+
     const trees = {};
-    for (const id of new Set(plan.map(n => n.moduleId))) {
-      trees[id] = await readTree(id);
+    for (const id of wanted) {
+      trees[id] = byId[id];
       if (!trees[id].length) report.push(`'${Object.values(modules).find(m => m.id === id).name}' is empty and contributes nothing`);
     }
 
-    const roleBlocks = async role => {
-      const rows = Object.values(modules).filter(m => m.role === role).sort((a, b) => a.name.localeCompare(b.name));
-      if (rows.length > 1) report.push(`${rows.length} ${role} modules found; including all, in name order`);
-      const blocks = [];
-      for (const r of rows) blocks.push(...await readTree(r.id));
-      return blocks;
-    };
-
     const ops = assemble(page, trees, labels, report,
-      await roleBlocks("Header"), await roleBlocks("Footer"), { diagram });
+      header.flatMap(r => byId[r.id]), footer.flatMap(r => byId[r.id]), { diagram });
 
     const props = { [env.titleProp()]: { title: rt(title.trim()) } };
     for (const [name, [kind, value]] of Object.entries(PAGE_SETUP.properties)) {

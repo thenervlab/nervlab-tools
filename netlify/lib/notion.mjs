@@ -48,3 +48,21 @@ export const titleOf = page => {
   const p = Object.values(page.properties || {}).find(v => v.type === "title");
   return (p?.title || []).map(t => t.plain_text).join("").trim();
 };
+
+/* Run a job over items a few at a time. Notion's limit is an average of
+   three requests a second with bursts allowed, so a handful in flight is
+   much faster than one at a time without reliably tripping the limit - and
+   a 429 is retried above in any case. */
+export async function pMap(items, fn, limit = 5) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (true) {
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}

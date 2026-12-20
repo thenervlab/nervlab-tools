@@ -1,5 +1,5 @@
 // easy-eln specifics: which environment variables, which module properties.
-import { notion, queryAll, titleOf } from "./notion.mjs";
+import { notion, pMap, queryAll, titleOf } from "./notion.mjs";
 import { NO_RECURSE } from "./eln/blocks.mjs";
 
 export const VERSION = "2026-03-11";
@@ -72,13 +72,16 @@ export async function readTree(blockId, token = env.reader()) {
   do {
     const q = cursor ? `?start_cursor=${cursor}&page_size=100` : "?page_size=100";
     const page = await notion(`/blocks/${blockId}/children${q}`, { token, version: VERSION });
-    for (const blk of page.results) {
-      if (blk.has_children && !NO_RECURSE.has(blk.type)) blk._children = await readTree(blk.id, token);
-      out.push(blk);
-    }
+    out.push(...page.results);
     cursor = page.has_more ? page.next_cursor : undefined;
   } while (cursor);
+
+  // Siblings are independent, so their children are fetched together rather
+  // than one after another. A deep module read sequentially is most of a
+  // build's time budget.
+  const deeper = out.filter(b => b.has_children && !NO_RECURSE.has(b.type));
+  await pMap(deeper, async blk => { blk._children = await readTree(blk.id, token); });
   return out;
 }
 
-export { notion, queryAll, titleOf };
+export { notion, pMap, queryAll, titleOf };
