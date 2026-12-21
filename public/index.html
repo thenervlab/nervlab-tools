@@ -20,12 +20,23 @@
   <header class="hero">
     <img class="logo" src="brand/logo.png" alt="">
     <h1><span class="lab">NERVLAB</span><span class="kind">Tools</span></h1>
+    <button id="out" class="ghost small" type="button" hidden>Sign out</button>
   </header>
   <p class="tagline">Everything the lab runs on, in one place.</p>
 
   <!-- Each tool's artwork is a file in brand/ - replace the file, not this
        markup, and the card picks it up. 64x64 viewBox, teal line work. -->
-  <nav class="tools">
+  <section id="login" class="card" hidden>
+    <h2>Sign in</h2>
+    <form id="loginForm">
+      <label for="lPass">Lab passcode</label>
+      <input id="lPass" type="password" autocomplete="current-password" required>
+      <button class="pri wide" type="submit">Continue</button>
+      <p class="msg" id="loginMsg" role="status"></p>
+    </form>
+  </section>
+
+  <nav class="tools" id="tools" hidden>
 
     <a class="btn tool card" href="eln/">
       <img class="mark" src="brand/tool-eln.svg" alt="">
@@ -59,5 +70,7 @@
   <p class="foot">NERVLAB &middot; University of Wollongong</p>
 
 </main>
+<script src="session.js"></script>
+<script src="hub.js"></script>
 </body>
 </html>

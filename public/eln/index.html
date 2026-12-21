@@ -20,17 +20,7 @@
   <h1>Easy ELN</h1>
   <button id="who" class="ghost small" hidden></button>
 </header>
-
-<section id="login" class="card" hidden>
-  <img class="logo" src="../brand/logo.png" alt="NERVLAB">
-  <h2>Sign in</h2>
-  <form id="loginForm">
-    <label for="lPass">Lab passcode</label>
-    <input id="lPass" type="password" autocomplete="current-password" required>
-    <button class="pri wide" type="submit">Continue</button>
-    <p class="msg" id="loginMsg" role="status"></p>
-  </form>
-</section>
+<p class="msg" id="bootMsg" role="status"></p>
 
 <section id="setup" class="card" hidden>
   <h2>New experiment</h2>
@@ -62,6 +52,7 @@
 </section>
 
 </main>
+<script src="../session.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ const startingPlates = name => [...(byName(name)?.defaultPlates || [])];
 async function api(path, body) {
   const res = await fetch(path, {
     method: body ? "POST" : "GET",
-    headers: { "x-passcode": store.pass || "", ...(body ? { "content-type": "application/json" } : {}) },
+    headers: { "x-passcode": S.pass(), ...(body ? { "content-type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -32,27 +32,23 @@ const show = (id, on) => { $(id).hidden = !on; };
 const msg = (id, text, err) => { const m = $(id); m.textContent = text || ""; m.classList.toggle("err", !!err); };
 
 /* ---------- sign in ---------- */
+// Signing in happens on the hub; this page only checks it is still good.
+const S = window.NervSession;
 async function boot() {
-  if (!store.pass) { show("#login", true); return; }
+  if (!S.pass()) { S.toHub(); return; }
+  msg("#bootMsg", "Loading modules\u2026");
   try { cfg = await api("/api/eln/config"); }
   catch (e) {
-    if (e.status === 401) { store.pass = ""; persist(); show("#login", true); msg("#loginMsg", "Passcode changed - sign in again.", true); return; }
-    show("#login", true); msg("#loginMsg", e.message, true); return;
+    if (e.status === 401) { S.clear(); S.toHub("changed"); return; }
+    msg("#bootMsg", e.message, true); return;
   }
-  show("#login", false); show("#setup", true);
+  msg("#bootMsg", ""); show("#setup", true);
   $("#who").hidden = false; $("#who").textContent = "Sign out";
   $("#lName").replaceChildren(...cfg.owners.map(o => new Option(o, o)));
   if (store.owner && cfg.owners.includes(store.owner)) $("#lName").value = store.owner;
   setMode(store.mode === "canvas" ? "canvas" : "steps", true);
 }
-$("#loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  store.pass = $("#lPass").value;
-  msg("#loginMsg", "Checking\u2026");
-  try { cfg = await api("/api/eln/config"); persist(); msg("#loginMsg", ""); boot(); }
-  catch (er) { store.pass = ""; msg("#loginMsg", er.status === 401 ? "That passcode isn't right." : er.message, true); }
-});
-$("#who").onclick = () => { store.pass = ""; persist(); location.reload(); };
+$("#who").onclick = () => { S.clear(); location.href = "/"; };
 $("#lName").addEventListener("change", () => { store.owner = $("#lName").value; persist(); });
 
 /* ---------- mode ---------- */
