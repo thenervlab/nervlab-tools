@@ -8,6 +8,11 @@ const persist = () => { try { localStorage.setItem(K, JSON.stringify(store)); } 
 let cfg = null;
 const byName = n => cfg.modules.find(m => m.name === n);
 
+// Modules that nearly always run on the same layout carry it in the library,
+// so it arrives filled in rather than being asked for. It is an ordinary chip
+// either way - remove it and pick another if this experiment differs.
+const startingPlates = name => [...(byName(name)?.defaultPlates || [])];
+
 /* ---------- api ---------- */
 async function api(path, body) {
   const res = await fetch(path, {
@@ -202,7 +207,7 @@ function renderSteps() {
 }
 $("#addA").onchange = e => {
   if (!e.target.value) return;
-  stack.push({ name: e.target.value, plates: [] });
+  stack.push({ name: e.target.value, plates: startingPlates(e.target.value) });
   render();
 };
 
@@ -215,7 +220,7 @@ const isBranched = () =>
   nodes.some(n => n.parents.length > 1) || nodes.some(n => kidsOf(n.id).length > 1);
 
 function addNode(name) {
-  nodes.push({ id: ++seq, name, parents: [...selection], plates: [], x: 60, y: 30, moved: false });
+  nodes.push({ id: ++seq, name, parents: [...selection], plates: startingPlates(name), x: 60, y: 30, moved: false });
   selection = [seq];
   render();
 }

@@ -5,8 +5,17 @@ const PLACEHOLDER_RE = /^\{\{\s*([a-z_]+)\s*\}\}$/i;
 
 export const PLATES = {
   "6 well": [2, 3], "12 well": [3, 4], "18 well": [3, 6],
-  "24 well": [4, 6], "48 well": [6, 8], "96 well": [8, 12],
+  "24 well": [4, 6], "48 well": [6, 8],
+  // SiMPull gaskets: 5 rows of 10, so rows run A-E and columns 1-10.
+  "50 well": [5, 10],
+  "96 well": [8, 12],
 };
+
+/* A default layout is typed into Notion by hand, so "96-well" and "96 Well"
+   have to mean "96 well". Anything that still does not match is dropped
+   rather than carried as a format the assembler would refuse. */
+const PLATE_KEYS = new Map(Object.keys(PLATES).map(k => [k.replace(/\W/g, "").toLowerCase(), k]));
+export const canonPlate = s => PLATE_KEYS.get(String(s || "").replace(/\W/g, "").toLowerCase()) || null;
 
 const nameOf = blk => {
   const m = PLACEHOLDER_RE.exec(plain(blk));

@@ -1,7 +1,7 @@
 // GET /api/eln/config - what the picker needs: modules, categories, owners.
 import { checkAuth, json, fail } from "../lib/auth.mjs";
 import { listModules, owners, hasContent, pMap } from "../lib/eln.mjs";
-import { PLATES } from "../lib/eln/plates.mjs";
+import { PLATES, canonPlate } from "../lib/eln/plates.mjs";
 
 export default async (req) => {
   const denied = checkAuth(req); if (denied) return denied;
@@ -49,6 +49,7 @@ export default async (req) => {
         name: m.name,
         category: m.category,
         plates: m.plates,
+        defaultPlates: m.defaultPlates.map(canonPlate).filter(Boolean),
         empty: empty.has(m.id),
         follows: m.follows.map(name).filter(Boolean),
         comesBefore: m.comesBefore.map(name).filter(Boolean),

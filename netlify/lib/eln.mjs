@@ -22,6 +22,7 @@ export const MOD = {
   comesBefore: "Comes before",
   archived: "Archive?",
   plates: "Uses plate layouts?",
+  defaultPlates: "Default plate layout",
   category: "Category",
   role: "Role",
 };
@@ -44,18 +45,25 @@ export const ownerId = name => owners()[name] || null;
 
 const rel = p => (p?.relation || []).map(r => r.id);
 const sel = p => p?.select?.name || "";
+// The default layout reads the same whether the property is a select or a
+// multi-select, so either will do in Notion.
+const choices = p => (p?.multi_select || []).map(o => o.name).concat(sel(p) || []);
 
 export async function listModules() {
   const rows = await queryAll(env.modules(), { token: env.reader(), version: VERSION });
   const byId = {};
   for (const page of rows) {
     const p = page.properties || {};
+    const defaults = choices(p[MOD.defaultPlates]);
     byId[page.id] = {
       id: page.id,
       name: titleOf(page),
       role: sel(p[MOD.role]) || "Module",
       category: sel(p[MOD.category]),
-      plates: p[MOD.plates]?.checkbox === true,
+      // A default layout implies the module uses one, so setting the default
+      // without also ticking the box still behaves.
+      plates: p[MOD.plates]?.checkbox === true || defaults.length > 0,
+      defaultPlates: defaults,
       archived: p[MOD.archived]?.checkbox === true,
       active: p[MOD.archived]?.checkbox !== true,
       follows: rel(p[MOD.follows]),
