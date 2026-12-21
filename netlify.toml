@@ -11,3 +11,9 @@
   for = "/assets/*.lbx"
   [headers.values]
     Content-Type = "application/octet-stream"
+
+# The barcode reader's WebAssembly must be served as such or it won't load.
+[[headers]]
+  for = "/inventory/vendor/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inventory Intake</title>
+<meta name="theme-color" content="#141b24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Intake">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="inventory.css">
+</head>
+<body>
+<main>
+
+<header class="top">
+  <h1>Inventory Intake</h1>
+  <button id="who" class="ghost small" hidden></button>
+</header>
+<p class="msg" id="bootMsg" role="status"></p>
+
+<!-- Batch: where is this going? -->
+<section id="start" class="card" hidden>
+  <h2>Where is this batch going?</h2>
+  <label for="fWho">Your name <span class="hint">written on each page</span></label>
+  <input id="fWho" autocomplete="name">
+  <label for="locSearch">Location</label>
+  <input id="locSearch" placeholder="Search locations" autocomplete="off">
+  <div id="locList" class="list" role="listbox" aria-label="Locations"></div>
+  <label for="tag">Batch tag <span class="hint">written at the start of Notes</span></label>
+  <input id="tag">
+  <button class="pri wide" id="startBtn" disabled>Start</button>
+  <p class="msg" id="startMsg" role="status"></p>
+</section>
+
+<!-- Batch summary -->
+<section id="batch" class="batch" hidden>
+  <div><span class="k">Location</span><b id="bLoc"></b></div>
+  <div><span class="k">Tag</span><b id="bTag"></b></div>
+  <div><span class="k">By</span><b id="bWho"></b></div>
+  <button class="ghost small" id="changeBatch">Change</button>
+</section>
+
+<!-- One item -->
+<section id="item" class="card" hidden>
+  <div class="photos" id="photos">
+    <label class="add" for="file">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span id="addTxt">Photograph label</span>
+    </label>
+  </div>
+  <input type="file" id="file" accept="image/*" capture="environment" class="vh">
+  <p class="read" id="readMsg" role="status">Take a photo of the product name and catalogue number. Add more photos for labels that wrap around.</p>
+
+  <label for="fName">Item name</label>
+  <input id="fName" autocomplete="off">
+  <label for="fCat">Catalogue #</label>
+  <input id="fCat" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <div id="match" class="match" hidden></div>
+
+  <div class="two">
+    <div><label for="fVen">Vendor</label><input id="fVen" list="vendors" autocomplete="off"><datalist id="vendors"></datalist></div>
+    <div><label for="fCatg">Category</label><select id="fCatg"></select></div>
+  </div>
+  <div class="two">
+    <div><label for="fChem">ChemAlert?</label><select id="fChem"></select></div>
+    <div><label for="fUnits">Units</label>
+      <div class="step"><button type="button" id="uMinus" aria-label="One fewer unit">−</button><input id="fUnits" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" id="uPlus" aria-label="One more unit">+</button></div>
+    </div>
+  </div>
+  <label for="fUrl">Product URL</label>
+  <div class="urlrow"><input id="fUrl" inputmode="url" autocomplete="off" spellcheck="false"><a id="openUrl" class="btn ghost" target="_blank" rel="noopener">Open</a></div>
+
+  <details id="more">
+    <summary>Lot, expiry, barcode <span class="hint" id="moreHint"></span></summary>
+    <div class="two">
+      <div><label for="fLot">Lot</label><input id="fLot" autocomplete="off" spellcheck="false"></div>
+      <div><label for="fExp">Expiry</label><input id="fExp" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+    </div>
+    <label for="fGtin">GTIN</label><input id="fGtin" inputmode="numeric" autocomplete="off">
+  </details>
+
+  <label for="fNotes" class="notes-label">Notes <button type="button" id="notesReset" class="linkbtn" hidden>Rebuild from
+      fields</button></label>
+  <textarea id="fNotes" rows="2" spellcheck="false"></textarea>
+  <div class="flags" id="flags"></div>
+
+  <div class="actions">
+    <button class="pri" id="saveBtn">Save</button>
+    <button class="ghost" id="clearBtn">Clear</button>
+  </div>
+  <p class="msg" id="saveMsg" role="status"></p>
+</section>
+
+<!-- Session -->
+<section id="session" class="card" hidden>
+  <div class="row"><h2>This session</h2><span class="hint" id="count"></span></div>
+  <ul id="log" class="log"></ul>
+  <button class="ghost small" id="clearLog" hidden>Clear list</button>
+</section>
+
+</main>
+<script src="../session.js"></script>
+<script src="vendor/zx-reader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
